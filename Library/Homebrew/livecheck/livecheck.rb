@@ -112,13 +112,13 @@ module Homebrew
         puts(i.positive? ? "\n----------\n\n" : "") if debug
 
         # Check skip conditions for a referenced formula/cask
-        skip_options = { full_name: use_full_name, verbose:, extract_plist: }
+        skip_options = { full_name: use_full_name, extract_plist: }
         if referenced_formula_or_cask
           skip_info = SkipConditions.referenced_skip_information(referenced_formula_or_cask, name, **skip_options)
         end
 
         skip_info ||= SkipConditions.skip_information(formula_or_cask, **skip_options)
-        if skip_info.present?
+        if skip_info
           next skip_info if json && !newer_only
 
           SkipConditions.print_skip_information(skip_info) if !newer_only && !quiet
@@ -134,7 +134,7 @@ module Homebrew
           raise Livecheck::Error, NO_CURRENT_VERSION_MSG unless json
           next if quiet
 
-          next status_hash(formula_or_cask, "error", [NO_CURRENT_VERSION_MSG], full_name: use_full_name, verbose:)
+          next status_hash(formula_or_cask, "error", [NO_CURRENT_VERSION_MSG], full_name: use_full_name)
         end
 
         current_str = current.to_s
@@ -156,7 +156,7 @@ module Homebrew
         check_for_resources = check_resources && formula_or_cask.is_a?(Formula) && formula_or_cask.resources.present?
         if check_for_resources
           resource_version_info = formula_or_cask.resources.map do |resource|
-            res_skip_info = SkipConditions.skip_information(resource, verbose:)
+            res_skip_info = SkipConditions.skip_information(resource)
             next res_skip_info if res_skip_info.present?
 
             res_version_info = resource_version(
@@ -168,7 +168,7 @@ module Homebrew
               quiet:,
               verbose:,
             )
-            res_version_info.presence || status_hash(resource, "error", [NO_VERSIONS_MSG], verbose:)
+            res_version_info.presence || status_hash(resource, "error", [NO_VERSIONS_MSG])
           end.compact_blank
           Homebrew.failed = true if resource_version_info.any? { |info| info[:status] == "error" }
           resource_version_info.each { |info| info.delete(:meta) } if json && !verbose
@@ -180,8 +180,7 @@ module Homebrew
 
           next version_info if version_info.is_a?(Hash) && version_info[:status] && version_info[:messages]
 
-          latest_info = status_hash(formula_or_cask, "error", [NO_VERSIONS_MSG], full_name: use_full_name,
-                                                                                 verbose:)
+          latest_info = status_hash(formula_or_cask, "error", [NO_VERSIONS_MSG], full_name: use_full_name)
           latest_info[:resources] = resource_version_info if check_for_resources
 
           next latest_info
@@ -232,7 +231,7 @@ module Homebrew
       rescue => e
         Homebrew.failed = true
         progress.increment if json
-        report_error(formula_or_cask, e, json:, quiet:, debug:, verbose:,
+        report_error(formula_or_cask, e, json:, quiet:, debug:,
                      full_name: full_name || ambiguous_names.include?(formula_or_cask),
                      ambiguous_cask: ambiguous_casks.include?(formula_or_cask)).tap do
           print_resources_info(resource_version_info, verbose:) if !json && !quiet && check_for_resources
@@ -383,7 +382,7 @@ module Homebrew
           puts messages unless json
           next if i + 1 < urls.length
 
-          return status_hash(formula_or_cask, "error", messages, full_name:, verbose:)
+          return status_hash(formula_or_cask, "error", messages, full_name:)
         end
 
         if debug
@@ -579,7 +578,7 @@ module Homebrew
           puts messages unless json
           next if i + 1 < urls.length
 
-          return status_hash(resource, "error", messages, verbose:)
+          return status_hash(resource, "error", messages)
         end
 
         if debug
@@ -594,11 +593,11 @@ module Homebrew
         print_matches(match_version_map, verbose:) if debug
 
         res_current = current_version(resource)
-        return status_hash(resource, "error", [NO_CURRENT_VERSION_MSG], verbose:) if res_current.nil?
+        return status_hash(resource, "error", [NO_CURRENT_VERSION_MSG]) if res_current.nil?
 
         res_latest = Version.new(match_version_map.values.max_by { |v| LivecheckVersion.create(resource, v) })
 
-        return status_hash(resource, "error", [NO_VERSIONS_MSG], verbose:) if res_latest.blank?
+        return status_hash(resource, "error", [NO_VERSIONS_MSG]) if res_latest.blank?
 
         resource_version_info = {
           resource: resource.name,
@@ -637,7 +636,7 @@ module Homebrew
         resource_version_info[:meta][:cached] = true if cached == true
       rescue => e
         Homebrew.failed = true
-        error_info = report_error(resource, e, json:, quiet: quiet && !json, debug:, verbose:)
+        error_info = report_error(resource, e, json:, quiet: quiet && !json, debug:)
         next if error_info.nil? || i + 1 < urls.length
 
         return error_info
