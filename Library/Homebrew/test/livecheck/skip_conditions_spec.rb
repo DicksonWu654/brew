@@ -891,6 +891,23 @@ RSpec.describe Homebrew::Livecheck::SkipConditions do
       end
     end
 
+    context "when a resource is skipped" do
+      it "prints the indented resource name with the skip message" do
+        expect do
+          skip_conditions.print_skip_information(
+            {
+              formula:  nil,
+              cask:     nil,
+              resource: "test_resource",
+              status:   "skipped",
+              messages: ["Not maintained"],
+              meta:     { livecheck_defined: true, head_only: false },
+            },
+          )
+        end.to output("  test_resource: skipped - Not maintained\n").to_stdout.and not_to_output.to_stderr
+      end
+    end
+
     context "with a blank parameter" do
       it "prints nothing" do
         expect { skip_conditions.print_skip_information({}) }

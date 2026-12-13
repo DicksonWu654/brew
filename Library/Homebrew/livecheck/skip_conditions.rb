@@ -295,27 +295,21 @@ module Homebrew
       # Prints default livecheck output in relation to skip conditions.
       sig { params(skip_hash: T::Hash[Symbol, T.untyped]).void }
       def self.print_skip_information(skip_hash)
-        return unless skip_hash.is_a?(Hash)
-
-        name = if skip_hash[:formula].is_a?(String)
-          skip_hash[:formula]
-        elsif skip_hash[:cask].is_a?(String)
-          skip_hash[:cask]
-        elsif skip_hash[:resource].is_a?(String)
-          "  #{skip_hash[:resource]}"
+        name = case skip_hash
+        in { formula: String => formula } then formula
+        in { cask: String => cask } then cask
+        in { resource: String => resource } then "  #{resource}"
+        else return
         end
-        return unless name
 
-        if skip_hash[:messages].is_a?(Array) && skip_hash[:messages].any?
-          messages = skip_hash[:messages].join("; ")
-          if skip_hash[:status] == "skipped"
-            puts "#{Tty.red}#{name}#{Tty.reset}: skipped - #{messages}"
-          else
-            puts "#{Tty.red}#{name}#{Tty.reset}: #{messages}"
-          end
-        elsif skip_hash[:status].present?
-          puts "#{Tty.red}#{name}#{Tty.reset}: #{skip_hash[:status]}"
+        message = case skip_hash
+        in { messages: [_, *] => messages, status: "skipped" } then "skipped - #{messages.join("; ")}"
+        in { messages: [_, *] => messages } then messages.join("; ")
+        in { status: String => status } if status.present? then status
+        else return
         end
+
+        puts "#{Tty.red}#{name}#{Tty.reset}: #{message}"
       end
     end
   end
