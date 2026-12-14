@@ -163,7 +163,7 @@ module Homebrew
       sig { params(info: T::Array[T::Hash[Symbol, T.untyped]], verbose: T::Boolean).void }
       def print_resources_info(info, verbose: false)
         info.each do |r_info|
-          if r_info[:status] && r_info[:messages]
+          if r_info[:status]
             SkipConditions.print_skip_information(r_info)
           else
             print_latest_version(r_info, verbose:)
